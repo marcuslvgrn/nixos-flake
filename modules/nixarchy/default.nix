@@ -14,7 +14,7 @@ in
   # host configuration. The upstream option itself controls whether it is active.
   imports = [ nixarchyInput.nixosModules.nixarchy ];
 
-  config = {
+  config = lib.mkIf config.programs.nixarchy.enable {
     # Keep the matching Home Manager options available; upstream enablement
     # controls whether Nixarchy's Home Manager configuration is applied.
     home-manager.sharedModules = [ nixarchyInput.homeManagerModules.nixarchy ];

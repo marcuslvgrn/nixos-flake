@@ -11,12 +11,11 @@
 
   # Enable software KVM
   deskflow.enable = true;
-  services.easyswitch = {
-    enable = true;
-    user = "lovgren";
-  };
+  #services.easyswitch = {
+  #  enable = true;
+  #  user = "lovgren";
+  #};
 
-  ai-tools.cli.enable = true;
   ai-tools.gui.enable = true;
 
   programs.wakezilla.tray.enable = true;
@@ -24,14 +23,9 @@
   # Use gnome as the desktop manager
   services.desktopManager.gnome.enable = true;
   services.displayManager.defaultSession = "gnome";
-  omarchy = {
-    enable = true;
-    fingerprint.enable = true;
-    plymouth.enable = false;
-  };
 
   # Enable teamviewer
-  services.teamviewer.enable = false;
+  services.teamviewer.enable = true;
   # Enable virtualbox
   virtualisation.virtualbox.host.enable = true;
   # Enable nextcloud client
