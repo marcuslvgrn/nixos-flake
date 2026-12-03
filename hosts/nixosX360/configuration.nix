@@ -33,7 +33,7 @@ with lib;
     enable = false;
     plymouth.enable = false;
   };
-  programs.nixarchy.enable = true;
+  programs.nixarchy.enable = false;
 
   ai-tools.cli.enable = true;
   ai-tools.gui.enable = true;
