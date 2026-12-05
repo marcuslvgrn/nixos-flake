@@ -330,9 +330,7 @@ with lib;
         config = {
           # Explicit database config
           dbtype = "mysql";
-          adminuser = "admin";
-          #admin password
-          adminpassFile = config.sops.secrets."nextcloud-admin-pass".path;
+          # To create an adminuser after installation, use nexcloud-occ user:add <username> and nextcloud-occ group:adduser admin <username>
         };
       };
       ##########################
