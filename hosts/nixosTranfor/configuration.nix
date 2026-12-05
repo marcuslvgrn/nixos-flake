@@ -92,6 +92,7 @@
 
   services = {
     airsonic.enable = true;
+    navidrome.enable = true;
     cron = {
       enable = true;
       systemCronJobs = [

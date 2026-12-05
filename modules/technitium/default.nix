@@ -86,7 +86,6 @@ in
       ];
 
       technitium-dns-server = {
-        openFirewall = true;
         firewallTCPPorts = [ 53 ];
         package = (packageChannel.forChannel cfg.packageChannel).technitium-dns-server;
       };
