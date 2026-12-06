@@ -107,6 +107,7 @@
     samba.enable = true;
     technitium-dns-server.enable = true;
     vaultwarden.enable = true;
+    tailscale.enable = true;
   };
 
   virtualisation.docker = {
