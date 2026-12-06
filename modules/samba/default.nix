@@ -40,6 +40,8 @@ in
       default = [
         "192.168.0."
         "127.0.0.1"
+        "100.64.0.0/255.192.0.0"
+        "fd7a:115c:a1e0::/48"
         "localhost"
       ];
       description = "Host patterns allowed to connect to Samba.";
