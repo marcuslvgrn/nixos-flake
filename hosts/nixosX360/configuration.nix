@@ -18,13 +18,26 @@ with lib;
 
   programs.wakezilla.tray.enable = true;
 
-  # Desktop managers
-  services.desktopManager.gnome.enable = true;
-  services.desktopManager.plasma6.enable = true;
-  services.desktopManager.cosmic.enable = true;
-  services.desktopManager.budgie.enable = true;
-  services.xserver.desktopManager.cinnamon.enable = true;
-  services.xserver.desktopManager.xfce.enable = true;
+  services = {
+
+    # Desktop managers
+    desktopManager.gnome.enable = true;
+    desktopManager.plasma6.enable = true;
+    desktopManager.cosmic.enable = true;
+    desktopManager.budgie.enable = true;
+    xserver.desktopManager.cinnamon.enable = true;
+    xserver.desktopManager.xfce.enable = true;
+    # ???
+    orca.enable = mkForce false;
+    power-profiles-daemon.enable = true;
+    logind = {
+      settings.Login.HandleLidSwitch = "hibernate";
+      settings.Login.HandlePowerKey = "ignore";
+      settings.Login.HandlePowerKeyLongPress = "poweroff";
+    };
+    # connect devices securely over the internet
+    tailscale.enable = true;
+  };
   # Needed to resolve plasma6 and xfce
   programs.labwc.enable = true;
   # Plasma and XFCE suggest different graphical pinentry packages.
@@ -50,8 +63,6 @@ with lib;
   virtualisation.virtualbox.host.enable = true;
   # Enable software KVM
   deskflow.enable = true;
-  # ???
-  services.orca.enable = mkForce false;
   # Autologin a user
   services.displayManager = {
     defaultSession = "gnome";
@@ -104,11 +115,5 @@ with lib;
 
   #Power management
   powerManagement.enable = true;
-  services.power-profiles-daemon.enable = true;
-  services.logind = {
-    settings.Login.HandleLidSwitch = "hibernate";
-    settings.Login.HandlePowerKey = "ignore";
-    settings.Login.HandlePowerKeyLongPress = "poweroff";
-  };
 
 }
