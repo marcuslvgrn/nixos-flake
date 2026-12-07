@@ -56,7 +56,7 @@ in
     #override the technitium service (disable the DynamicUser, it causes issues with write permissions)
     systemd.services.technitium-dns-server = {
       # Technitium reads this when creating its initial configuration.
-      environment.DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES = "127.0.0.1";
+      environment.DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES = "127.0.0.1,192.168.0.6";
       serviceConfig = {
         DynamicUser = lib.mkForce false; # disable ephemeral user
         User = "technitium"; # use a stable system user
@@ -86,7 +86,8 @@ in
       ];
 
       technitium-dns-server = {
-        firewallTCPPorts = [ 53 ];
+        openFirewall = true;
+        firewallTCPPorts = [ 53 5380 ];
         package = (packageChannel.forChannel cfg.packageChannel).technitium-dns-server;
       };
       nginx = {
