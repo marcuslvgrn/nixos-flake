@@ -30,6 +30,8 @@
     plymouth.enable = false;
   };
 
+  services.tailscale.enable = true;
+
   # Enable teamviewer
   services.teamviewer.enable = false;
   # Enable virtualbox
