@@ -14,24 +14,21 @@ in
   # host configuration. The upstream option itself controls whether it is active.
   imports = [ nixarchyInput.nixosModules.nixarchy ];
 
-  config = {
-    # Keep the matching Home Manager options available; upstream enablement
-    # controls whether Nixarchy's Home Manager configuration is applied.
+  config = lib.mkIf config.programs.nixarchy.enable {
+    # Apply Nixarchy's Home Manager module only on hosts that enable it.
     home-manager.sharedModules = [ nixarchyInput.homeManagerModules.nixarchy ];
     home-manager.users.lovgren = {
       programs.nixarchy.enable = true;
     };
 
-    assertions = lib.optionals config.programs.nixarchy.enable [
+    assertions = [
       {
-        assertion = !(config.omarchy.enable && (config.programs.nixarchy.enable or false));
+        assertion = !config.omarchy.enable;
         message = "Enable either omarchy.enable or programs.nixarchy.enable, not both.";
       }
     ];
 
-    programs.nixarchy.flake = lib.mkIf config.programs.nixarchy.enable (
-      lib.mkDefault config.omarchy.nixFlakePath
-    );
+    programs.nixarchy.flake = lib.mkDefault config.omarchy.nixFlakePath;
 
     # Use the host's existing display manager (GDM in this flake) instead of
     # having Nixarchy enable a second SDDM instance.

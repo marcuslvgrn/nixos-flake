@@ -27,9 +27,11 @@ in
 
   config = lib.mkMerge [
     {
-      # Home Manager applies sharedModules to each configured user. Keep this
-      # unconditional so the user's omarchy option is declared on every host.
-      home-manager.sharedModules = [ omarchyInput.homeModules.default ];
+      # Home Manager applies sharedModules to each configured user. Only add
+      # Omarchy's user configuration when Omarchy is enabled on this host.
+      home-manager.sharedModules = lib.mkIf cfg.enable [
+        omarchyInput.homeModules.default
+      ];
     }
     (lib.mkIf cfg.enable {
       # Omarchy's graphical-session units otherwise also start in GNOME.

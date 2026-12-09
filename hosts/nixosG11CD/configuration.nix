@@ -19,6 +19,7 @@
     enable = false;
     user = "lovgren";
   };
+  services.tailscale.enable = true;
 
   startFirefoxAtLogin = true;
   shutdownApp.enable = true;
