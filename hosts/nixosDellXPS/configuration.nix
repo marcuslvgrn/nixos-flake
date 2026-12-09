@@ -24,6 +24,8 @@
   services.desktopManager.gnome.enable = true;
   services.displayManager.defaultSession = "gnome";
 
+  services.tailscale.enable = true;
+
   # Enable teamviewer
   services.teamviewer.enable = true;
   # Enable virtualbox
