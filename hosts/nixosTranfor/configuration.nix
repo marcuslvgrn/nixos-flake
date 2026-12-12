@@ -26,21 +26,70 @@
     # Reverse proxy entries for LAN devices exposed via dynv6.
     # Keys are public hostnames, values are the internal backend targets.
     proxyHosts = {
-      "mlmodem.dynv6.net" = {
+      #"mlmodem.dynv6.net" = {
+      #  target = "http://192.168.0.1";
+      #  recommendedProxySettings = false;
+      #  recommendedTlsSettings = true;
+      #};
+      "modem.local" = {
         target = "http://192.168.0.1";
         recommendedProxySettings = false;
-        recommendedTlsSettings = true;
+        enableACME = false;
+        forceSSL = false;
+        updateDdclient = false;
+        # allow only from LAN or from tailscale
+        extraConfig = ''
+          allow 192.168.0.0/24;
+          allow 100.64.0.0/10;
+          allow fd7a:115c:a1e0::/48;
+          deny all;
+        '';
       };
-      "mlrouter.dynv6.net" = {
-        target = "http://192.168.0.2:80";
-        recommendedProxySettings = true;
-        recommendedTlsSettings = false;
-      };
-      "mllinksys.dynv6.net" = {
-        target = "http://192.168.0.3:80";
-        recommendedProxySettings = true;
-        recommendedTlsSettings = true;
-      };
+      # The ASUS router refuses to connect over HTTP. Instead access over https://router.local:8443 with tailscale
+      # technitium needs to resolve to 192.169.0.2
+      #"mlrouter.dynv6.net" = {
+      #  target = "http://192.168.0.2:80";
+      #  recommendedProxySettings = true;
+      #  recommendedTlsSettings = false;
+      #};
+      #"router.local" = {
+      #  target = "https://192.168.0.2:8443";
+      #  recommendedProxySettings = false;
+      #  enableACME = false;
+      #  forceSSL = false;
+      #  updateDdclient = false;
+      #  # allow only from LAN or from tailscale
+      #  extraConfig = ''
+      #    proxy_set_header X-Forwarded-Proto https;
+      #    proxy_set_header X-Forwarded-Host 192.168.0.2:8443;
+      #    proxy_set_header Origin https://192.168.0.2:8443;
+      #    proxy_set_header Referer https://192.168.0.2:8443$request_uri;
+      #    allow 192.168.0.0/24;
+      #    allow 100.64.0.0/10;
+      #    allow fd7a:115c:a1e0::/48;
+      #    deny all;
+      #  '';
+      #};
+      # access over http://linksysrouter.local with tailscale
+      #"mllinksys.dynv6.net" = {
+      #  target = "http://192.168.0.3:80";
+      #  recommendedProxySettings = true;
+      #  recommendedTlsSettings = true;
+      #};
+      #"linksys.local" = {
+      #   target = "http://192.168.0.3:80";
+      #   recommendedProxySettings = false;
+      #   enableACME = false;
+      #   forceSSL = false;
+      #   updateDdclient = false;
+      #   # allow only from LAN or from tailscale
+      #   extraConfig = ''
+      #     allow 192.168.0.0/24;
+      #     allow 100.64.0.0/10;
+      #     allow fd7a:115c:a1e0::/48;
+      #     deny all;
+      #   '';
+      # };
       "mlproxmox.dynv6.net" = {
         target = "https://192.168.0.10:8006";
         recommendedProxySettings = true;
@@ -107,7 +156,10 @@
     samba.enable = true;
     technitium-dns-server.enable = true;
     vaultwarden.enable = true;
-    tailscale.enable = true;
+    tailscale = {
+      enable = true;
+      useRoutingFeatures = "server";
+    };
   };
 
   virtualisation.docker = {
