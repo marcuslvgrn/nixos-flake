@@ -119,21 +119,21 @@ in
   # to update, run 'sudo nix run nixpkgs#nixos-facter -- -o facter.json'
   hardware.facter.reportPath = ./facter.json;
 
-#  environment.systemPackages = (
-#    with pkgs;
-#    [
+  environment.systemPackages = (
+    with pkgs;
+    [
 #      #    fprintd
-#      #    libva-utils
-#      #    vdpauinfo
-#      #    intel-gpu-tools
+          libva-utils
+          vdpauinfo
+          intel-gpu-tools
 #      #    cifs-utils
-#    ]
-#  )
+    ]
+  )
 #  #      ++ (with pkgs-stable; [])
 #  #      ++ (with pkgs-unstable; [])
 #  # Uncomment either block above to pin specific packages to stable or unstable
 #  # regardless of the host's defaultPkgChannel setting (see technitium for an example).
-#  ;
+  ;
 
   boot = {
     kernelParams = [
