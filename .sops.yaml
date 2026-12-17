@@ -6,6 +6,7 @@ keys:
   - &nixosG11CD age1av45gccrrlqwkdss2wrkjethxwhqkfae90hpynmpf55ggqctwyyqc5dryw
   - &nixosX360 age158wnupgqx3mgp2p0p08vc89cklvux77g0wzdstnv8gy2wdc4ae0q22jec8
   - &nixosTranfor age1tqwtysk8dt5vhud5sdsejt3rrt0896svka7wxgec0flrzsgmny3q4salgg
+  - &nixosImac2017 age104t4zkrdvckavw9xvt8fqmfu2jh8sgfhx4j5nct0afaw6wknjfpqqjskl4
 creation_rules:
   - path_regex: modules/sops/root-secrets.yaml
     key_groups:
@@ -17,3 +18,4 @@ creation_rules:
       - *nixosG11CD
       - *nixosX360
       - *nixosTranfor
+      - *nixosImac2017
