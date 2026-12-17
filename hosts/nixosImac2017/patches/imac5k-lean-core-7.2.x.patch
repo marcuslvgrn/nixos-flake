@@ -1,3 +1,57 @@
+drm/amd/display: enable the second tile on Apple 27" 5K iMac internal panels (lean)
+
+The 27" 5K iMac internal panel (iMac15,1 / 17,1 / 18,3 / 19,1 / 20,x /
+iMacPro1,1) is a 2x1 tiled display driven over two links: an eDP root tile
+and a DP second tile. Mac firmware only brings the second link up for macOS
+and Windows; on Linux it stays powered down (HPD low, AUX dead), so amdgpu
+sees a single 2560x2880 tile and the panel scales it, or falls back to the
+3840x2160 timing.
+
+Per the Windows driver's EnableSecondaryTileIfRequired path, writing 1 to
+the vendor DPCD register 0x4F1 on the eDP root wakes the second tile's link.
+This patch adds a panel quirk (apply_edid_quirks, keyed on the Apple panel
+IDs) that:
+
+  * wires the eDP root and its DP sibling as a tile pair (link->tiled_peer),
+  * pulses the root latch (0x4F1) before probing / link-training the slave,
+    polls the slave's DPCD until AUX answers, and treats it as connected even
+    with HPD low,
+  * publishes the source-DPCD table revision the Boot Camp driver uses,
+    re-pulses the latch at stream enable, and re-reads the root EDID once the
+    slave exposes its tile block (the root's EDID flips to its tile identity),
+  * prefers the tile-native mode on both connectors,
+  * enables the per-frame CRTC reset on both tile streams, before the master
+    pick, so the two tiles scan out in lockstep (multi_sync is otherwise left
+    disabled in mainline); the panel TCON only latches dual-tile mode when the
+    tiles are genlocked, and enabling the reset after the pick left the lock
+    to chance (a stale flag from the previous commit).
+  * puts the panel back the way the firmware expects it at reboot: the wake
+    leaves the second tile latched on, and Apple's firmware then draws its
+    boot logo skewed on the next warm boot (verified against a stock control).
+    amdgpu_pci_shutdown() never disables the streams on the reboot path, so
+    for a tiled panel it now runs drm_atomic_helper_shutdown() with a
+    going-down flag set (wake paths and tiled re-detects become no-ops), the
+    slave's stream-off clears 0x4F1 / 0x310 / 0x10A, and the root eDP panel
+    is powered off and held for T12.
+  * ignores the HPD pulse the slave tile raises whenever the root latch is
+    written (every stream enable): treating it as a plug event re-detected,
+    re-modeset and re-trained the tile three times per bring-up, each round a
+    visible blink at the boot splash and at session start/exit.
+
+Both connectors then carry correct DisplayID tile metadata and the compositor
+stitches them (Mutter today; KWin in progress). Tested on iMac18,3
+(Radeon Pro 575 / POLARIS10 / DCE 11.2): native 5120x2880, both tiles HBR2x4,
+sync_enabled=1, seamless under motion. Also builds against 7.1.x.
+
+This is a lean rework of the community patch series (mcirsta/linux-imac-5k,
+ported by taprobane99): all bring-up instrumentation/logging removed, the
+dead plumbing that only fed it stripped, and the no-op refactor of
+dc/core/dc.c dropped; the six per-role quirk flags folded into two
+(apple_tiled_root / apple_tiled_slave) and the duplicated AUX-ready polls
+into one helper, dpcd_set_link_settings() left as mainline has it. 444 added lines vs 1631.
+
+Not-Yet-Signed-off-by: mr_projects
+---
 diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c core4/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
 --- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c	2026-08-28 09:25:22.000000000 +0300
 +++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c	2026-09-07 09:51:35.065712760 +0300
@@ -52,10 +106,7 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.
  
  static void amdgpu_dm_backlight_set_level(struct amdgpu_display_manager *dm,
  					 int bl_idx,
-@@ -2040,6 +2041,44 @@
- 			   msecs_to_jiffies(dm->hdmi_frl_status_polling_delay_ms));
- }
- 
+@@ -2043,3 +2044,41 @@
 +/* True when a link on this device is wired as an Apple 5K tile pair. */
 +bool amdgpu_dm_has_apple_tiled_panel(struct amdgpu_device *adev)
 +{
@@ -324,9 +375,7 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_
  	/* Workaround for monitors that get corrupted by the PHY SSC reduction */
  	case drm_edid_encode_panel_id('D', 'E', 'L', 0x4147):
  		drm_dbg_driver(dev, "Skip PHY SSC reduction on panel id %X\n", panel_id);
-@@ -196,6 +252,7 @@
- 	}
- 
+@@ -198,4 +254,5 @@
  	apply_edid_quirks(link, edid_buf, edid_caps);
 +	dm_helpers_wire_tiled_peer(link, &edid_caps->panel_patch);
  
@@ -621,15 +670,13 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/dc/link/link_dpms.c 
  	} else {
  		dm_helpers_mst_enable_stream_features(stream);
  	}
-@@ -2401,6 +2434,8 @@
+@@ -2401,4 +2434,6 @@
  	update_psp_stream_config(pipe_ctx, true);
  	dc->hwss.blank_stream(pipe_ctx);
- 
-+	dp_write_tiled_stream_disable_latch(link);
 +
- 	if (pipe_ctx->link_config.dp_tunnel_settings.should_use_dp_bw_allocation)
- 		deallocate_usb4_bandwidth(pipe_ctx->stream);
++	dp_write_tiled_stream_disable_latch(link);
  
+ 	if (pipe_ctx->link_config.dp_tunnel_settings.should_use_dp_bw_allocation)
 diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/dc/link/protocols/link_dp_capability.c core4/drivers/gpu/drm/amd/display/dc/link/protocols/link_dp_capability.c
 --- a/drivers/gpu/drm/amd/display/dc/link/protocols/link_dp_capability.c	2026-08-28 09:25:22.000000000 +0300
 +++ b/drivers/gpu/drm/amd/display/dc/link/protocols/link_dp_capability.c	2026-09-07 09:51:35.061579562 +0300
@@ -653,7 +700,7 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/dc/link/protocols/li
  
  void dpcd_set_source_specific_data(struct dc_link *link)
  {
-+	if (!link_apple_5k_slave_aux_ready(link, 20))
++	if (!link_apple_5k_slave_aux_ready(link, 3))
 +		return;
 +
  	if (!link->dc->vendor_signature.is_valid) {
@@ -759,7 +806,7 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/dc/link/protocols/li
 +	unsigned int i;
 +
 +	for (i = 0; status != DC_OK && i < 4 && dc_link_is_apple_tiled_slave(link); i++) {
-+		link_apple_5k_slave_aux_ready(link, 5);
++		link_apple_5k_slave_aux_ready(link, 1);
 +		status = core_link_write_dpcd(link, addr, data, size);
 +	}
 +	return status;
@@ -809,7 +856,7 @@ diff -ruN -x '.*' pristine7.2.2/drivers/gpu/drm/amd/display/dc/link/protocols/li
  			msleep(delay_dp_power_up_in_ms);
  		}
  
-+		if (!link_apple_5k_slave_aux_ready(link, 20)) {
++		if (!link_apple_5k_slave_aux_ready(link, 3)) {
 +			DC_LOG_WARNING("%s: DP link(%d) sink AUX not ready for training\n",
 +				       __func__, link->link_index);
 +			status = LINK_TRAINING_ABORT;
