@@ -6,7 +6,6 @@
 }:
 let
   kbuild = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build";
-  kernelSource = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/source";
 
   # jackdanyell/imac18-3-cs8409-linux-audio at be90113:
   # The driver that actually works for iMac18,3 capture + speakers.
@@ -33,14 +32,25 @@ kernel.stdenv.mkDerivation {
   buildPhase = ''
     runHook preBuild
 
-    # ── Set up a writable build tree ─────────────────────────────────────────
+    # ── Set up a writable HDA source tree ────────────────────────────────────
+    # kernel.dev's source tree in this Nixpkgs kernel package omits the Cirrus
+    # codec implementation. Extract HDA from the exact source archive used to
+    # build the running kernel instead.
     mkdir -p build/hda
-    cp -r ${kernelSource}/sound/hda/. build/hda/
+    tar -xf ${kernel.src} --strip-components=3 -C build/hda \
+      linux-${kernel.modDirVersion}/sound/hda
     chmod -R u+w build/hda
 
     HDASRC="$PWD/build/hda"
     CIRRUS="$HDASRC/codecs/cirrus"
-    DRIVER="${jackdanyellSrc}"
+    DRIVER="$PWD/driver"
+    cp -r ${jackdanyellSrc} "$DRIVER"
+    chmod -R u+w "$DRIVER"
+
+    # The headset patch updates the pinned driver headers and its patch file;
+    # apply it to a writable copy of that repository before using those files.
+    patch -p1 --directory="$DRIVER" \
+      < "${./patches/cs8409-headset-capture.patch}"
 
     # Replace Makefiles with jackdanyell's custom ones
     cp "$DRIVER/makefiles/Makefile"         "$HDASRC/Makefile"
@@ -63,20 +73,29 @@ kernel.stdenv.mkDerivation {
     patch -p1 < "$DRIVER/patch_cs8409.c.diff"
     patch -p1 < "$DRIVER/patch_cs8409.h.diff"
     popd > /dev/null
-
-    # Apply the omarchy headset-capture patch on top.
-    # The patch uses i/ and w/ path prefixes, strip 2 levels.
-    patch -p2 --directory="$CIRRUS" < "${./patches/cs8409-headset-capture.patch}" || true
+    # GNU patch updates the existing *.orig files in place; restore the
+    # filenames expected by the HDA Makefiles after applying both diffs.
+    mv "$CIRRUS/cs8409.c.orig" "$CIRRUS/cs8409.c"
+    mv "$CIRRUS/cs8409.h.orig" "$CIRRUS/cs8409.h"
 
     # Copy private HDA headers from the target kernel (must match ABI)
-    cp "${kernelSource}/sound/hda/common/hda_local.h" "$CIRRUS/hda_local.h"
-    cp "${kernelSource}/sound/hda/codecs/generic.h"   "$CIRRUS/hda_generic.h"
+    cp "$HDASRC/common/hda_local.h" "$CIRRUS/hda_local.h"
+    cp "$HDASRC/codecs/generic.h"   "$CIRRUS/hda_generic.h"
 
     # ── Build ─────────────────────────────────────────────────────────────────
     make -C "${kbuild}" \
+      ${lib.escapeShellArgs kernel.commonMakeFlags} \
       CFLAGS_MODULE="-DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function" \
       M="$PWD/build/hda" \
       modules
+
+    make -C "${kbuild}" \
+      ${lib.escapeShellArgs kernel.commonMakeFlags} \
+      M="$PWD/build/hda" \
+      INSTALL_MOD_PATH="$PWD/module-install" \
+      CONFIG_MODULE_COMPRESS_ALL= \
+      DEPMOD=true \
+      modules_install
 
     runHook postBuild
   '';
@@ -84,8 +103,11 @@ kernel.stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -D -m 0444 \
-      build/hda/codecs/cirrus/snd-hda-codec-cs8409.ko \
+      module-install/lib/modules/${kernel.modDirVersion}/updates/codecs/cirrus/snd-hda-codec-cs8409.ko \
       "$out/lib/modules/${kernel.modDirVersion}/updates/snd-hda-codec-cs8409.ko"
+    install -D -m 0444 \
+      module-install/lib/modules/${kernel.modDirVersion}/updates/codecs/cirrus/snd-hda-codec-cs8409.ko.cer \
+      "$out/lib/modules/${kernel.modDirVersion}/updates/snd-hda-codec-cs8409.ko.cer"
     runHook postInstall
   '';
 

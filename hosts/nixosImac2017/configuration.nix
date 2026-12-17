@@ -8,6 +8,7 @@
   ];
 
   services.desktopManager.gnome.enable = true;
+ ai-tools.gui.enable = true;
 
   startFirefoxAtLogin = true;
 
