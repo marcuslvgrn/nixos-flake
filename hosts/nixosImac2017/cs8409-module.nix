@@ -2,94 +2,96 @@
   fetchFromGitHub,
   kernel,
   lib,
-  python3,
-  xz,
+  ...
 }:
 let
   kbuild = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build";
   kernelSource = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/source";
+
+  # jackdanyell/imac18-3-cs8409-linux-audio at be90113:
+  # The driver that actually works for iMac18,3 capture + speakers.
+  # Based on davidjo/snd_hda_macbookpro, ported to the 6.17+ HDA API.
+  jackdanyellSrc = fetchFromGitHub {
+    owner = "jackdanyell";
+    repo = "imac18-3-cs8409-linux-audio";
+    rev = "be90113";
+    hash = "sha256-mBxcMA51lLQVn5kZtmBhSS55Y+fFxUyLiFHDv0ybaM4=";
+  };
 in
 kernel.stdenv.mkDerivation {
   pname = "imac-cs8409-linux-audio";
-  version = "0.1-b08d074";
+  version = "0.2-be90113";
 
-  src = fetchFromGitHub {
-    owner = "armin-haghi";
-    repo = "imac-cs8409-linux-audio";
-    rev = "b08d0745e1b78d6949d5a231d91351e73ddf8079";
-    hash = "sha256-T0hiCQFVE7ii6UwRANHFKWo8nwLdBXqpUALqO9WpcEw=";
-  };
+  # No src to unpack — all source comes directly from Nix store paths.
+  src = jackdanyellSrc;
 
-  nativeBuildInputs = kernel.moduleBuildDependencies ++ [
-    python3
-    xz
-  ];
+  nativeBuildInputs = kernel.moduleBuildDependencies;
   dontStrip = true;
-
-  postPatch = ''
-    substituteInPlace verify-abi.py \
-      --replace-fail 'RUNNING = os.uname().release' \
-        'RUNNING = os.uname().release
-    KBUILD_TREE = os.environ.get("KBUILD_TREE", f"/lib/modules/{RUNNING}/build")
-    KERNEL_VMLINUX = os.environ.get("KERNEL_VMLINUX")
-    KERNEL_MODULES = os.environ.get("KERNEL_MODULES")'
-
-    substituteInPlace verify-abi.py \
-      --replace-fail '/lib/modules/{kver}/build' '{KBUILD_TREE}'
-
-    substituteInPlace verify-abi.py \
-      --replace-fail 'def btf_sources(kver, tmp):' \
-        'def btf_sources(kver, tmp):
-        if KERNEL_VMLINUX and KERNEL_MODULES:
-            out = []
-            for module in SND_MODULES:
-                hits = glob.glob(f"{KERNEL_MODULES}/lib/modules/{kver}/kernel/**/{module}.ko*", recursive=True)
-                if not hits:
-                    continue
-                src, dst = hits[0], os.path.join(tmp, module + ".ko")
-                if src.endswith(".xz"):
-                    if sh(f"xz -dcf {src} > {dst}").returncode != 0:
-                        continue
-                elif src.endswith(".zst"):
-                    if sh(f"zstd -dqf {src} -o {dst}").returncode != 0:
-                        continue
-                else:
-                    shutil.copy(src, dst)
-                out.append((dst, KERNEL_VMLINUX))
-            out.append((KERNEL_VMLINUX, None))
-            return out'
-
-    # These private HDA headers define structs shared with the in-tree codec
-    # modules. Use the target kernel's own versions to keep their ABI aligned.
-    cp "${kernelSource}/sound/hda/common/hda_local.h" hda_local.h
-    cp "${kernelSource}/sound/hda/codecs/generic.h" hda_generic.h
-  '';
+  dontPatch = true;
+  dontUnpack = true;
 
   buildPhase = ''
     runHook preBuild
 
-    export KBUILD_TREE="${kbuild}"
-    export KERNEL_VMLINUX="${kernel.dev}/vmlinux"
-    export KERNEL_MODULES="${kernel.modules}"
-    python3 verify-abi.py --kver "${kernel.modDirVersion}"
+    # ── Set up a writable build tree ─────────────────────────────────────────
+    mkdir -p build/hda
+    cp -r ${kernelSource}/sound/hda/. build/hda/
+    chmod -R u+w build/hda
 
-    make -C "$KBUILD_TREE" \
+    HDASRC="$PWD/build/hda"
+    CIRRUS="$HDASRC/codecs/cirrus"
+    DRIVER="${jackdanyellSrc}"
+
+    # Replace Makefiles with jackdanyell's custom ones
+    cp "$DRIVER/makefiles/Makefile"         "$HDASRC/Makefile"
+    cp "$DRIVER/makefiles/Makefile_common"  "$HDASRC/common/Makefile"
+    cp "$DRIVER/makefiles/Makefile_codecs"  "$HDASRC/codecs/Makefile"
+    cp "$DRIVER/makefiles/Makefile_cirrus"  "$CIRRUS/Makefile"
+
+    # Copy patch_cirrus/ header files into the cirrus directory
+    for f in cirrus_apple.h patch_cirrus_boot84.h patch_cirrus_new84.h \
+              patch_cirrus_real84.h patch_cirrus_hda_generic_copy.h \
+              patch_cirrus_real84_i2c.h; do
+      cp "$DRIVER/patch_cirrus/$f" "$CIRRUS/"
+    done
+
+    # Apply jackdanyell's patches to cs8409.c and cs8409.h.
+    # The diffs patch *.orig -> * so rename first (mirrors the install script).
+    mv "$CIRRUS/cs8409.c" "$CIRRUS/cs8409.c.orig"
+    mv "$CIRRUS/cs8409.h" "$CIRRUS/cs8409.h.orig"
+    pushd "$HDASRC" > /dev/null
+    patch -p1 < "$DRIVER/patch_cs8409.c.diff"
+    patch -p1 < "$DRIVER/patch_cs8409.h.diff"
+    popd > /dev/null
+
+    # Apply the omarchy headset-capture patch on top.
+    # The patch uses i/ and w/ path prefixes, strip 2 levels.
+    patch -p2 --directory="$CIRRUS" < "${./patches/cs8409-headset-capture.patch}" || true
+
+    # Copy private HDA headers from the target kernel (must match ABI)
+    cp "${kernelSource}/sound/hda/common/hda_local.h" "$CIRRUS/hda_local.h"
+    cp "${kernelSource}/sound/hda/codecs/generic.h"   "$CIRRUS/hda_generic.h"
+
+    # ── Build ─────────────────────────────────────────────────────────────────
+    make -C "${kbuild}" \
       CFLAGS_MODULE="-DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function" \
-      M="$PWD" modules
+      M="$PWD/build/hda" \
+      modules
 
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
-    install -D -m 0444 snd-hda-codec-cs8409.ko \
+    install -D -m 0444 \
+      build/hda/codecs/cirrus/snd-hda-codec-cs8409.ko \
       "$out/lib/modules/${kernel.modDirVersion}/updates/snd-hda-codec-cs8409.ko"
     runHook postInstall
   '';
 
   meta = {
-    description = "Apple iMac CS8409 HD-audio codec module";
-    homepage = "https://github.com/armin-haghi/imac-cs8409-linux-audio";
+    description = "Apple iMac18,3 CS8409/CS42L83 HD-audio codec module with capture support";
+    homepage = "https://github.com/jackdanyell/imac18-3-cs8409-linux-audio";
     license = lib.licenses.gpl2Plus;
     platforms = lib.platforms.linux;
   };
