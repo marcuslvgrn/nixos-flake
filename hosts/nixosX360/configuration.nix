@@ -25,7 +25,7 @@ with lib;
     desktopManager.plasma6.enable = true;
     desktopManager.cosmic.enable = true;
     desktopManager.budgie.enable = true;
-    xserver.desktopManager.cinnamon.enable = true;
+    desktopManager.cinnamon.enable = true;
     xserver.desktopManager.xfce.enable = true;
     # ???
     orca.enable = mkForce false;

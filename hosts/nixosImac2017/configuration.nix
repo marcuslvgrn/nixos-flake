@@ -9,6 +9,7 @@
 
   services.desktopManager.gnome.enable = true;
   ai-tools.gui.enable = true;
+  nextcloud-client.enable = true;
   home-manager.users.lovgren.dconf.settings = {
     "org/gnome/desktop/peripherals/mouse" = {
       accel-profile = "adaptive";
