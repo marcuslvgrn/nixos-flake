@@ -8,7 +8,18 @@
   ];
 
   services.desktopManager.gnome.enable = true;
- ai-tools.gui.enable = true;
+  ai-tools.gui.enable = true;
+  home-manager.users.lovgren.dconf.settings = {
+    "org/gnome/desktop/peripherals/mouse" = {
+      accel-profile = "adaptive";
+      speed = -0.2;
+    };
+  };
+
+  magicMouseGestures = {
+    enable = true;
+    user = "lovgren";
+  };
 
   startFirefoxAtLogin = true;
 

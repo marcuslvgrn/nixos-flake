@@ -18,6 +18,9 @@ in
   # i915 from claiming the panel while retaining Quick Sync access.
   hardware.firmware = [ headlessVbt ];
   boot.initrd.kernelModules = [ "i915" ];
+  # i915 loads in the initrd, before the root filesystem and the normal
+  # firmware search path are available. Include this custom VBT there too.
+  boot.initrd.extraFirmwarePaths = [ "imac18-3/headless-vbt.bin" ];
   boot.kernelParams = [
     "snd_hda_core.gpu_bind=0"
     "i915.disable_display=1"
