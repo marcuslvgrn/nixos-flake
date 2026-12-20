@@ -1,84 +1,66 @@
-# Edit this configuration file to define what should be installed on
-# your system. Help is available in the configuration.nix(5) man page, on
-# https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
-
 {
-  #inputs,
-  #config,
-  lib,
-  #hostSettings,
-  #pkgs,
+  pkgs,
   ...
 }:
-with lib;
+
 {
   imports = [
-    ./hardware-configuration.nix
-    ./disk-config.nix
+    ./hw.nix
   ];
 
-  config = {
-
-    ssd.enable = true;
-
-    services.desktopManager.gnome.enable = true;
-    userNames = mkAfter [ "gerd" ];
-
-    #  boot.loader.grub.extraEntries = ''
-    #    menuentry "Arch" {
-    #      set root=(hd0,gpt1)
-    #      chainloader /efi/grub/grubx64.efi
-    #    }
-    #  '';
-
-    swapDevices = [
-      {
-        device = "/swap/swapfile";
-        size = 12 * 1024;
-      }
-    ];
-
-    # Autologin a user
-    services.displayManager = {
-      autoLogin.enable = true;
-      autoLogin.user = "gerd";
+  services.desktopManager.gnome.enable = true;
+  ai-tools.gui.enable = true;
+  nextcloud-client.enable = true;
+  home-manager.users.lovgren.dconf.settings = {
+    "org/gnome/desktop/peripherals/mouse" = {
+      accel-profile = "adaptive";
+      speed = -0.2;
     };
+  };
 
-    #Power management
-    powerManagement.enable = true;
-    services.power-profiles-daemon.enable = true;
-    services.logind = {
-      #    settings.Login.HandleLidSwitch = "suspend-then-hibernate";
-      settings.Login.HandleLidSwitch = "hibernate";
-      settings.Login.HandlePowerKey = "hibernate";
-      settings.Login.HandlePowerKeyLongPress = "poweroff";
-    };
+  #magicMouseGestures = {
+  #  enable = true;
+  #  user = "lovgren";
+  #};
 
-    #  # Suspend first
-    #  boot.kernelParams = ["mem_sleep_default=deep"];
-    #
-    #  # Define time delay for hibernation
-    #  systemd.sleep.extraConfig = ''
-    #    HibernateDelaySec=30m
-    #    SuspendState=mem
-    #  '';
+  # Override firefox.desktop for this host, keeping the normal Firefox menu entry.
+  home-manager.users.lovgren.xdg.dataFile."applications/firefox.desktop".text =
+    let
+      firefoxIntel = "${pkgs.coreutils}/bin/env MOZ_ENABLE_WAYLAND=0 DRI_PRIME=pci-0000_00_02_0 MOZ_DRM_DEVICE=/dev/dri/intel-render LIBVA_DRIVER_NAME=iHD ${pkgs.firefox}/bin/firefox";
+    in
+    ''
+      [Desktop Entry]
+      Type=Application
+      Name=Firefox
+      GenericName=Web Browser
+      Comment=Firefox with Intel GPU acceleration via XWayland
+      Exec=${firefoxIntel} --name firefox %U
+      Icon=firefox
+      Terminal=false
+      StartupNotify=true
+      StartupWMClass=firefox
+      Categories=Network;WebBrowser;
+      MimeType=text/html;text/xml;application/xhtml+xml;application/vnd.mozilla.xul+xml;x-scheme-handler/http;x-scheme-handler/https
+      Actions=new-private-window;new-window;profile-manager-window;
 
-    services.udev.extraRules = ''
-      ACTION=="add", SUBSYSTEM=="pci", DRIVER=="pcieport", ATTR{power/wakeup}="disabled"
+      [Desktop Action new-private-window]
+      Name=New Private Window
+      Exec=${firefoxIntel} --private-window %U
+
+      [Desktop Action new-window]
+      Name=New Window
+      Exec=${firefoxIntel} --new-window %U
+
+      [Desktop Action profile-manager-window]
+      Name=Profile Manager
+      Exec=${firefoxIntel} --ProfileManager
     '';
 
-    #  environment.sessionVariables = {
-    #    LIBVA_DRIVER_NAME = "iHD";
-    #    VDPAU_DRIVER = "va_gl";
-    #  };
-    #  hardware.graphics = {
-    #    enable = true;
-    #    extraPackages = with pkgs; [
-    #      intel-media-driver
-    #      intel-vaapi-driver
-    #      libvdpau-va-gl
-    #      vpl-gpu-rt
-    #    ];
-    #  };
+  startFirefoxAtLogin = true;
+
+  # Autologin a user
+  services.displayManager = {
+    autoLogin.enable = true;
+    autoLogin.user = "lovgren";
   };
 }

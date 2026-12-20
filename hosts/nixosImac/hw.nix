@@ -82,4 +82,9 @@
 
   ssd.enable = true;
   intel-gpuacc.enable = true;
+
+  # Disable wake from all USB devices, including the Bluetooth adapter.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
+  '';
 }
