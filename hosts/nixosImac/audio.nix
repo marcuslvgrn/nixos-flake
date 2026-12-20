@@ -32,6 +32,64 @@ let
     path = ./ucm2 + "/HDA Intel PCH at 0x92720000 irq 50.conf";
   };
 
+  # Prefer the Go+Play BT speaker when its audio sink is available.
+  preferredAudio = pkgs.writeShellScript "imac-preferred-audio" ''
+    set -uo pipefail
+
+    pa() { ${pkgs.pulseaudio}/bin/pactl "$@"; }
+    jq() { ${pkgs.jq}/bin/jq "$@"; }
+    sleep() { ${pkgs.coreutils}/bin/sleep "$@"; }
+
+    reconcile() {
+      local sinks bluetooth speakers headphones target current inputs id
+      sinks=$(pa --format=json list sinks 2>/dev/null) || return
+      bluetooth=$(printf '%s' "$sinks" | jq -r '
+        [.[] | select(.name | startswith("bluez_output.")) |
+         select([.description, .properties["device.description"],
+                 .properties["node.description"], .properties["device.nick"],
+                 .properties["device.alias"], .properties["bluez.alias"]] |
+                any(.[]; (. // "" | ascii_downcase | contains("go+play bt")))) |
+         .name] | .[0] // empty')
+      speakers=$(printf '%s' "$sinks" | jq -r '
+        .[] | select(.name == "audio_effect.iMac-convolver") | .name')
+      headphones=$(printf '%s' "$sinks" | jq -r '
+        .[] | select(.name == "alsa_output.pci-0000_00_1f.3.analog-stereo") | .name')
+
+      # The jack service temporarily replaces the tuned speakers with the
+      # stereo headphone output when headphones are plugged in.
+      target=$bluetooth
+      [[ -n $target ]] || target=$speakers
+      [[ -n $target ]] || target=$headphones
+      [[ -n $target ]] || return
+
+      current=$(pa get-default-sink 2>/dev/null) || return
+      [[ $current != "$target" ]] || return
+      inputs=$(pa --format=json list sink-inputs 2>/dev/null | jq -r --arg old "$current" --argjson sinks "$sinks" '
+        ($sinks[] | select(.name == $old) | .index) as $old_id |
+        .[] | select(.sink == $old_id) | .index') || inputs=
+
+      if pa set-default-sink "$target"; then
+        echo "Default output -> $target"
+        for id in $inputs; do
+          pa move-sink-input "$id" "$target" || echo "Could not move stream $id" >&2
+        done
+      fi
+    }
+
+    while true; do
+      reconcile
+      while IFS= read -r event; do
+        case "$event" in
+          *" on sink #"*)
+            sleep 0.5
+            reconcile
+            ;;
+        esac
+      done < <(pa subscribe 2>/dev/null)
+      sleep 2
+    done
+  '';
+
   waitForSpeaker = pkgs.writeShellScript "imac-speaker-eq-wait" ''
     target=alsa_output.pci-0000_00_1f.3.analog-surround-40
     for _ in $(${pkgs.coreutils}/bin/seq 1 60); do
@@ -127,6 +185,20 @@ in
         ];
       };
       Install.WantedBy = [ "pipewire.service" ];
+    };
+
+    systemd.user.services.imac-preferred-audio = {
+      Unit = {
+        Description = "Prefer Go+Play BT or iMac speakers";
+        After = [ "pipewire-pulse.service" "wireplumber.service" ];
+        PartOf = [ "pipewire-pulse.service" ];
+      };
+      Service = {
+        ExecStart = "${preferredAudio}";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install.WantedBy = [ "pipewire-pulse.service" ];
     };
 
     systemd.user.services.imac-audio-jack = {

@@ -84,27 +84,15 @@ in
         };
         Install.WantedBy = [ "graphical-session.target" ];
       };
-
+    };
+    systemd.services = {
       magic-mouse-wayland-gestures-ydotool = {
-        Unit = {
-          Description = "Keyboard-only ydotoold for Magic Mouse gestures";
-          PartOf = [ "magic-mouse-wayland-gestures.service" ];
-        };
-        Service = {
+        description = "Keyboard-only ydotoold for Magic Mouse gestures";
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
           Type = "simple";
+          RemainAfterExit = true;
           ExecStart = "${pkgs.ydotool}/bin/ydotoold --mouse-off --socket-path=%t/magic-mouse-wayland-gestures.sock";
-          Restart = "on-failure";
-          RestartSec = 2;
-          NoNewPrivileges = true;
-          PrivateTmp = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          ProtectKernelTunables = true;
-          ProtectControlGroups = true;
-          RestrictSUIDSGID = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          RestrictRealtime = true;
         };
       };
     };

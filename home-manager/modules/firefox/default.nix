@@ -70,6 +70,10 @@ in
 
           Service = {
             Type = "oneshot";
+            # Skip autostart if this user already has a Firefox process.
+            ExecCondition = "${pkgs.writeShellScript "firefox-not-running" ''
+              ! ${pkgs.procps}/bin/pgrep -u "$(${pkgs.coreutils}/bin/id -u)" -x 'firefox|firefox-bin|[.]firefox-wrappe' >/dev/null
+            ''}";
             ExecStart = "${pkgs.firefox}/bin/firefox";
           };
 
