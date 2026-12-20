@@ -160,6 +160,8 @@
       enable = true;
       useRoutingFeatures = "server";
     };
+    headscale.enable = true;
+    headplane.UI-managed = true;
   };
 
   virtualisation.docker = {
@@ -178,6 +180,7 @@
       ethtool # Utility for controlling network drivers and hardware
       net-tools # Set of tools for controlling the network subsystem in Linux
       cups
+      codex
     ]
   )
   #      ++ (with pkgs-stable; [])

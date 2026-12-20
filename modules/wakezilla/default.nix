@@ -77,7 +77,7 @@ in
       enable = lib.mkEnableOption "the Wakezilla client server";
       port = lib.mkOption {
         type = lib.types.port;
-        default = 3001;
+        default = 3000;
         description = "Port used by the Wakezilla client server.";
       };
       environmentFile = lib.mkOption {
