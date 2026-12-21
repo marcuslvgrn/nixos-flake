@@ -6,18 +6,20 @@
 }:
 let
   cfg = config.programs.wakezilla;
-  wakezilla = pkgs.rustPlatform.buildRustPackage {
+  wakezilla = pkgs.rustPlatform.buildRustPackage rec {
     pname = "wakezilla";
-    version = "0.2.14";
+    version = "0.2.18";
 
     src = pkgs.fetchFromGitHub {
       owner = "guibeira";
       repo = "wakezilla";
-      rev = "655561e0eb9d497ae82304a6494d9c6e88c4aae2";
-      hash = "sha256-RPNbuHI0e+d/rRh+xbUfV45c5gEW7uM4XuEnkrSTW8I=";
+      rev = "v${version}";
+      #hash = lib.fakeHash;
+      hash = "sha256-R5ge4R2eMKh8mn88jle89e4XWuJwkLdRpPvWFXIVyhk=";
     };
 
-    cargoHash = "sha256-v+PYSOw5LLzGdkHVfT9u+FBsnX3JmY4vY8gxgzeucq8=";
+    #cargoHash = lib.fakeHash;
+    cargoHash = "sha256-qlkbky1gH8peo4meu42VNwOzLisoL7ry970JzRTMl7E=";
 
     buildFeatures = [ "desktop-tray" ];
 
@@ -25,7 +27,7 @@ let
       pkg-config
       makeWrapper
       trunk
-      wasm-bindgen-cli_0_2_104
+      wasm-bindgen-cli_0_2_130
       lld
       binaryen
     ];
