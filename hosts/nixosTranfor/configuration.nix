@@ -160,8 +160,10 @@
       enable = true;
       useRoutingFeatures = "server";
     };
-    headscale.enable = true;
-    headplane.UI-managed = true;
+    headscale = {
+      enable = true;
+      UI-managed = true;
+    };
   };
 
   virtualisation.docker = {
