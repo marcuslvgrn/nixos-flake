@@ -164,6 +164,7 @@
       enable = true;
       UI-managed = true;
     };
+    harmonia.cache.enable = true;
   };
 
   virtualisation.docker = {
