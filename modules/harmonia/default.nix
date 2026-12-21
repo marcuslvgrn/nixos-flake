@@ -1,15 +1,12 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
 {
   config = lib.mkIf config.services.harmonia.cache.enable {
-    sops.secrets.harmonia-cache-private-key = {
-      # Uses the existing sops.defaultSopsFile.
-    };
+    sops.secrets.harmonia-cache-private-key = {};
 
     services.harmonia.cache = {
       signKeyPaths = [
