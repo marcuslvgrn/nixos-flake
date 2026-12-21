@@ -1,25 +1,22 @@
 { lib, config, ... }:
 
 let
-  #  headplane-domain = "mlheadscale.dynv6.net";
-  #  headscale-domain = "mlheadscale.dynv6.net";
   domain = "mlheadscale.dynv6.net";
+  UI-managed = config.services.headscale.UI-managed;
 in
 {
   options = {
-    services.headplane.UI-managed = lib.mkEnableOption "Enables UI managed settings";
+    services.headscale.UI-managed = lib.mkEnableOption "Enables UI managed settings";
   };
-  config = {
-    services = lib.mkIf config.services.headscale.enable {
+  config = lib.mkIf config.services.headscale.enable {
+    services = {
       ddclient.domains = [
-        #"${headscale-domain}"
-        #"${headscale-domain}"
         "${domain}"
       ];
       headscale = {
         settings = {
           # UI managed override
-          headscale.config_path = lib.mkIf config.services.headplane.UI-managed "/var/lib/headscale/headscale.yaml";
+          headscale.config_path = lib.mkIf UI-managed "/var/lib/headscale/headscale.yaml";
           address = "0.0.0.0";
           port = 8080;
           #server_url = "https://${headscale-domain}";
@@ -44,7 +41,7 @@ in
           headscale = {
             api_key_path = config.sops.secrets.headplane-api-key.path;
             # To use the UI managed override from above
-            config_path = lib.mkIf config.services.headplane.UI-managed config.services.headscale.settings.headscale.config_path;
+            config_path = lib.mkIf UI-managed config.services.headscale.settings.headscale.config_path;
           };
           server = {
             port = 3001;
@@ -66,15 +63,6 @@ in
           proxyWebsockets = true;
         };
       };
-      #nginx.virtualHosts.${headplane-domain} = {
-      #nginx.virtualHosts.${domain} = {
-      #  forceSSL = true;
-      #  enableACME = true;
-      #  locations."/admin" = {
-      #    proxyPass = "http://localhost:${toString config.services.headplane.settings.server.port}";
-      #    proxyWebsockets = true;
-      #  };
-      #};
     };
 
     sops.secrets = {
