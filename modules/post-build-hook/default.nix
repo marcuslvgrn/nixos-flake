@@ -5,6 +5,7 @@ let
     printf '%s\n' "$OUT_PATHS" |
     ${pkgs.findutils}/bin/xargs -r \
     ${pkgs.nix}/bin/nix copy \
+    --no-recursive \
     --to ssh://root@nixosTranfor
   '';
 in
