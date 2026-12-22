@@ -6,10 +6,10 @@
 }:
 let
   cinnamonEnabled =
-    if hostSettings.defaultPkgChannel == "stable" then
-      config.services.xserver.desktopManager.cinnamon.enable
-    else
-      config.services.desktopManager.cinnamon.enable;
+    #if hostSettings.defaultPkgChannel == "stable" then
+      config.services.xserver.desktopManager.cinnamon.enable;
+    #else
+    #  config.services.desktopManager.cinnamon.enable;
 in
 {
   config = lib.mkIf cinnamonEnabled {
