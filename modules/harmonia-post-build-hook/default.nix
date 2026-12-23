@@ -7,7 +7,6 @@ let
 
       # Copy the output and its complete closure.
       ${pkgs.nix}/bin/nix copy \
-        --recursive \
         --to ssh://root@nixosTranfor \
         "$path"
 
