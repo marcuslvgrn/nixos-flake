@@ -1,51 +1,7 @@
 {
   pkgs,
-  config,
-  lib,
   ...
 }:
-let
-  driver = config.hardware.nvidia.package;
-
-  # patchelf 0.18/0.19 can leave nvidia-smi's .dynamic section
-  # in a read-only LOAD segment. Use 0.15.0 for this executable.
-  patchelf_0_15 = pkgs.patchelf.overrideAttrs (_: {
-    version = "0.15.0";
-    src = pkgs.fetchurl {
-      url = "https://github.com/NixOS/patchelf/releases/download/0.15.0/patchelf-0.15.0.tar.bz2";
-      hash = "sha256-9ANtPuTY4ijewb7/8PbkbYpA6eVw4AaOOdd+YuLIvcI=";
-    };
-    patches = [ ];
-    doCheck = false;
-  });
-
-  nvidiaSmi =
-    pkgs.runCommand "nvidia-smi-fixed-${driver.version}"
-      {
-        nativeBuildInputs = [
-          patchelf_0_15
-          pkgs.zstd
-        ];
-      }
-      ''
-        set -euo pipefail
-
-        skip=$(sed -n 's/^skip=//p' ${driver.src})
-        test -n "$skip"
-
-        tail -n +"$skip" ${driver.src} |
-          zstd -d |
-          tar xf - nvidia-smi
-
-        install -Dm755 nvidia-smi "$out/bin/nvidia-smi"
-
-        patchelf \
-          --set-interpreter ${pkgs.stdenv.cc.bintools.dynamicLinker} \
-          --set-rpath "$(patchelf --print-rpath ${lib.getBin driver}/bin/nvidia-smi)" \
-          "$out/bin/nvidia-smi"
-      '';
-
-in
 {
   # nixos-facter generates HW specific kernel options
   # to update, run 'sudo nix run nixpkgs#nixos-facter -- -o facter.json'
@@ -78,19 +34,15 @@ in
     ];
   };
 
-  services.xserver.videoDrivers = [ "nvidia" ];
-
-  hardware.nvidia = {
-    package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
-    open = false;
-  };
-
+  services.xserver.videoDrivers = [ "nouveau" ];
+  # Prevents nvidia to be forced
+  hardware.facter.detected.graphics.enable = false;
   hardware.graphics = {
     enable = true;
     extraPackages = (
       with pkgs;
       [
-        nvidia-vaapi-driver
+        #      nvidia-vaapi-driver
         #libvdpau-va-gl
         #vpl-gpu-rt
         #])
@@ -107,8 +59,8 @@ in
     [
       libva-utils
       vdpauinfo
-      (lib.hiPrio nvidiaSmi)
-      nvtopPackages.full
+      #(lib.hiPrio nvidiaSmi)
+      # nvtop
       #])
       # Populate either block to pin specific packages to stable or unstable
       # regardless of the host's defaultPkgChannel setting (see technitium for an example).
