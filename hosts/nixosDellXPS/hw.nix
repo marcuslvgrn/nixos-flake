@@ -10,7 +10,7 @@
 
   # Suspend some HW devices during hibernation
   ath11k-suspend.enable = true;
-  bluetooth-suspend.enable = true;
+  #bluetooth-suspend.enable = true;
 
   # There is an SSD
   ssd.enable = true;
