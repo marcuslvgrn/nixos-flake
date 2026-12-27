@@ -12,6 +12,8 @@
     enable = true;
   };
 
+  ai-tools.gui.enable = true;
+
   services.desktopManager.gnome.enable = true;
   deskflow.enable = true;
   ssd.enable = true;

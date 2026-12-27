@@ -34,23 +34,18 @@
     ];
   };
 
-  services.xserver.videoDrivers = [ "nouveau" ];
-  # Prevents nvidia to be forced
-  hardware.facter.detected.graphics.enable = false;
+  services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.nvidia = {
+    open = false;
+    branch = "legacy_580";
+  };
   hardware.graphics = {
     enable = true;
     extraPackages = (
       with pkgs;
       [
-        #      nvidia-vaapi-driver
-        #libvdpau-va-gl
-        #vpl-gpu-rt
-        #])
-        #++ (with pkgs-stable; [
-        #
-        #       ])
-        #      ++ (with pkgs-unstable; [
-        #
+        nvidia-vaapi-driver
+        libvdpau-va-gl
       ]
     );
   };
@@ -59,16 +54,7 @@
     [
       libva-utils
       vdpauinfo
-      #(lib.hiPrio nvidiaSmi)
-      # nvtop
-      #])
-      # Populate either block to pin specific packages to stable or unstable
-      # regardless of the host's defaultPkgChannel setting (see technitium for an example).
-      #++ (with pkgs-stable; [
-      #
-      #])
-      #++ (with pkgs-unstable; [
-      #
+      nvtop
     ]
   );
 
