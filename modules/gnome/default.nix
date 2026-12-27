@@ -202,16 +202,6 @@ in
                   workspace-bar.extensionUuid
                 ];
                 always-show-log-out = true;
-                favorite-apps = [
-                  "firefox.desktop"
-                  "org.gnome.Console.desktop"
-                  "org.gnome.Nautilus.desktop"
-                  "proton.vpn.app.gtk.desktop"
-                  "spotify.desktop"
-                  "org.gnome.Calendar.desktop"
-                  "org.gnome.Settings.desktop"
-                ]
-                ++ config.extraFavoriteApps;
               };
 
               "org/gnome/desktop/input-sources" = {

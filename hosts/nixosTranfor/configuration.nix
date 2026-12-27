@@ -11,6 +11,8 @@
 
   services.printing.enable = true;
 
+  ai-tools.cli.enable = true;
+
   programs.wakezilla.server.enable = true;
 
   airsonic = {

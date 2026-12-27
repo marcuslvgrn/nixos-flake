@@ -6,7 +6,22 @@
 }:
 with lib;
 {
-  options.desktopEnvironment.enable = lib.mkEnableOption "shared desktop environment support";
+  options = {
+    desktopEnvironment.enable = lib.mkEnableOption "shared desktop environment support";
+
+    # Keep these enabled by default to preserve the existing desktop package set.
+    spotify.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Install Spotify on desktop environments.";
+    };
+
+    protonVpn.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Install Proton VPN on desktop environments.";
+    };
+  };
 
   config = lib.mkIf config.desktopEnvironment.enable {
     programs.firefox = {
@@ -33,10 +48,8 @@ with lib;
       # For printers
       cups
       # Media streaming
-      spotify # Streaming music
       yt-dlp # Download YouTube videos
       # Network tools
-      proton-vpn # VPN
       fragments # Torrents
       cifs-utils # Mount network drives
       # Bluetooth tools
@@ -50,7 +63,9 @@ with lib;
       libreoffice
       # Webcam
       cheese
-    ];
+    ]
+      ++ lib.optionals config.spotify.enable [ pkgs.spotify ]
+      ++ lib.optionals config.protonVpn.enable [ pkgs.proton-vpn ];
 
     services.libinput.enable = true;
     programs.artcraft.enable = true;

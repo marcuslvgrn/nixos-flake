@@ -48,7 +48,6 @@ with lib;
   };
   programs.nixarchy.enable = false;
 
-  ai-tools.cli.enable = true;
   ai-tools.gui.enable = true;
 
   # Enable teamviewer
@@ -69,12 +68,6 @@ with lib;
     autoLogin.enable = false;
     autoLogin.user = "lovgren";
   };
-
-  # Install host specific firefox extensions
-  extraFirefoxExtensions = [
-    # To force h264 in youtube
-    "enhanced-h264ify"
-  ];
 
   #environment.systemPackages = (
   #  with pkgs;
