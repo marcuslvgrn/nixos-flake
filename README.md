@@ -64,7 +64,15 @@ Every directory in `hosts/` is treated as a host. It must include `configuration
 }
 ```
 
-`defaultPkgChannel` chooses the main nixpkgs set, and also selects the corresponding NixOS library and kernel policy (unstable hosts use `linuxPackages_latest`). Home Manager and Nixvim can override their channel independently. Both package sets are passed to modules, so an individual module can deliberately choose stable or unstable packages.
+`defaultPkgChannel` chooses the host's main nixpkgs set, the matching NixOS library, and the kernel policy (unstable hosts use `linuxPackages_latest`). Home Manager and Nixvim can override their channels independently.
+
+The flake also passes both `pkgs-stable` and `pkgs-unstable` to NixOS modules. Modules that expose a `packageChannel` option can select which set to use for the packages they explicitly take from their local `packageSet`:
+
+- `packageChannel = "stable"` selects `pkgs-stable`.
+- `packageChannel = "unstable"` selects `pkgs-unstable`.
+- `packageChannel = "default"` follows the host's `defaultPkgChannel`.
+
+These module options default to `"default"`. For example, on a host with `defaultPkgChannel = "unstable"`, `xfce.packageChannel = "default"` uses unstable XFCE-related packages, while `xfce.packageChannel = "stable"` pins that module's selected packages to stable. This override only affects packages that the module obtains through its `packageSet`; it does not change other modules' channel choices. The host setting is named `defaultPkgChannel` in `hostSettings.nix` (there is no `hostSettings.packageChannel` setting).
 
 `omarchyChannel` selects the `zicochaos/omarchy-nix` input and defaults to `stable`, independently of `defaultPkgChannel`. `nixarchyChannel` selects the `release` or `edge` input for `olafkfreund/nixarchy`, defaulting to `release` with stable nixpkgs and `edge` with unstable nixpkgs. To enable Nixarchy, set `programs.nixarchy.enable = true;` in that host's `configuration.nix`. Its release channel follows stable Home Manager and its edge channel follows unstable Home Manager, so keep `homeManagerChannel` aligned. A host should enable only one (`omarchy.enable` or `programs.nixarchy.enable`).
 
