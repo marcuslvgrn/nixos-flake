@@ -19,16 +19,6 @@ with lib;
       description = "Host specific user names";
       type = types.listOf types.str;
     };
-    extraFirefoxExtensions = mkOption {
-      type = types.listOf types.str;
-      default = [ ];
-      description = "Host specific firefox extensions";
-    };
-    extraFavoriteApps = mkOption {
-      type = types.listOf types.str;
-      default = [ ];
-      description = "Host specific favorite apps (for dock)";
-    };
     startFirefoxAtLogin = mkEnableOption "Enable starting firefox at login";
   };
 

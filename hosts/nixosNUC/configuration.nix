@@ -18,14 +18,6 @@
   ssd.enable = true;
   kodi.enable = true;
 
-  extraFavoriteApps = [
-    "kodi.desktop"
-  ];
-
-  extraFirefoxExtensions = [
-    "enhanced-h264ify"
-  ];
-
   # Autologin a user
   services.displayManager = {
     autoLogin.enable = true;

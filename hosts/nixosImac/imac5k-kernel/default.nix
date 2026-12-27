@@ -66,7 +66,7 @@ let
       }
       {
         name = "efi-stub-add-imac18-3-set-os";
-        patch = ./patches/efi-stub-add-imac18-3-set-os.patch;
+        patch = ../macos-mode/patches/efi-stub-add-imac18-3-set-os.patch;
       }
     ];
     argsOverride = {

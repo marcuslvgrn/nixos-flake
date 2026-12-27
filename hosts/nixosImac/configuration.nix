@@ -18,6 +18,9 @@
     };
   };
 
+  # Enable teamviewer
+  services.teamviewer.enable = true;
+
   #magicMouseGestures = {
   #  enable = true;
   #  user = "lovgren";

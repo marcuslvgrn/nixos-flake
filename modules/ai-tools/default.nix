@@ -1,6 +1,5 @@
 {
   pkgs,
-  pkgs-unstable,
   lib,
   config,
   ...
@@ -16,41 +15,27 @@
         with pkgs;
         [
           # AI CLI tools
-          kiro-cli
+          #kiro-cli
           #chatgpt-cli
-          pi-coding-agent
+          #pi-coding-agent
           #claude-code
           codex
           #grok-cli
-          amp
-        ]
-      ))
-      ++ (lib.optionals config.ai-tools.cli.enable (
-        with pkgs-unstable;
-        [
-          omp
-          antigravity-cli
-          herdr
-          opencode
+          #amp
+          #omp
+          #antigravity-cli
+          #herdr
+          #opencode
         ]
       ))
       ++ (lib.optionals config.ai-tools.gui.enable (
         with pkgs;
         [
-          kiro
-        ]
-      ))
-      # chatgpt only available in unstable
-      ++ (lib.optionals config.ai-tools.gui.enable (
-        with pkgs-unstable;
-        [
+          #kiro
           chatgpt
         ]
 
       ));
 
-    extraFavoriteApps = lib.mkIf config.ai-tools.gui.enable [
-      "chatgpt.desktop"
-    ];
   };
 }

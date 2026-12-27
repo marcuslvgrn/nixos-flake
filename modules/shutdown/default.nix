@@ -27,8 +27,5 @@
         '';
       })
     ];
-    extraFavoriteApps = [
-      "shutdown-computer.desktop"
-    ];
   };
 }
