@@ -14,6 +14,7 @@
 
   services.desktopManager.gnome.enable = true;
   deskflow.enable = true;
+  services.teamviewer.enable = true;
   ssd.enable = true;
   services.easyswitch = {
     enable = false;
