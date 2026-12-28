@@ -45,6 +45,7 @@ in
           };
           server = {
             port = 3001;
+            base_url = "https://${domain}"; 
             cookie_secret_path = config.sops.secrets.headplane-cookie.path;
           };
         };
