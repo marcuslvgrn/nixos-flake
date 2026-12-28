@@ -163,7 +163,7 @@
     };
     headscale = {
       enable = true;
-      UI-managed = true;
+      UI-managed = false;
     };
     harmonia.cache.enable = true;
   };

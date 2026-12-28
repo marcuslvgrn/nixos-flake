@@ -23,7 +23,7 @@ in
           server_url = "https://${domain}";
           #noise.private_key_path = "/var/lib/headscale/noise_private.key";
           dns = {
-            override_local_dns = false;
+            override_local_dns = true;
             nameservers.global = [ "192.168.0.6" ];
             search_domains = [ "local" ];
             #nameservers.split = {
