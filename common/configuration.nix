@@ -24,6 +24,8 @@ with lib;
 
   config = {
     programs.get-resume-offset.enable = true;
+    services.avahi.nssmdns4 = true;
+
     security.sudo = {
       enable = true;
       extraConfig = ''

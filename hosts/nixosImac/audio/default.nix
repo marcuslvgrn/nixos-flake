@@ -210,6 +210,9 @@ in
       Service = {
         Type = "simple";
         ExecStart = "%h/.local/bin/imac-audio-jack-switch";
+        Environment = [
+          "PATH=${pkgs.lib.makeBinPath [ pkgs.pulseaudio pkgs.gawk pkgs.coreutils pkgs.gnugrep pkgs.systemd ]}"
+        ];
         Restart = "always";
         RestartSec = 2;
       };
