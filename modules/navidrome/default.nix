@@ -12,7 +12,7 @@ in
     navidrome = {
       hostName = lib.mkOption {
         type = lib.types.str;
-        default = "mlnavidrome.dynv6.net";
+        default = "mlairsonic.dynv6.net";
         description = "Hostname for navidrome nginx";
       };
     };

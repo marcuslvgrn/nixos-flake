@@ -15,7 +15,27 @@
   # There is an SSD
   ssd.enable = true;
 
+  # enable routing between network cards
+  boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+
   networking = {
+    nat = {
+      enable = true;
+      externalInterface = "eno1";
+      internalInterfaces = [ "enp1s0" ];
+      forwardPorts = [
+        {
+          sourcePort = 80;
+          destination = "192.168.0.6:80";
+          proto = "tcp";
+        }
+        {
+          sourcePort = 443;
+          destination = "192.168.0.6:443";
+          proto = "tcp";
+        }
+      ];
+    };
     useDHCP = lib.mkForce false;
     interfaces.enp1s0 = {
       wakeOnLan.enable = true;
@@ -26,13 +46,6 @@
         }
       ];
     };
-    nameservers = [ "192.168.0.6" ];
-    defaultGateway = {
-      address = "192.168.0.1";
-      interface = "enp1s0";
-    };
-    search = [
-      "local"
-    ];
+    nameservers = [ "9.9.9.9" ];
   };
 }
