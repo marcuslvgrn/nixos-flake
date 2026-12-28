@@ -46,25 +46,16 @@ Home Manager is integrated into each NixOS configuration, so normal system rebui
 
 ## Hosts and settings
 
-Current host directories (and therefore flake host names): `nixosASUS`, `nixosDellXPS`, `nixosG11CD`, `nixosImac`, `nixosImac2017`, `nixosMinimal`, `nixosNUC`, `nixosTranfor`, `nixosTranfor2`, `nixosVBoxGnome`, `nixosVBoxMinimal`, `nixosVMWareGnome`, `nixosVMWareMinimal`, and `nixosX360`.
-
 Every directory in `hosts/` is treated as a host. It must include `configuration.nix` and `hostSettings.nix`, and the latter must define:
 
 ```nix
 {
   defaultPkgChannel = "stable"; # or "unstable"
   stateVersion = "26.05";       # preserve the host's existing value after install
-  # Optional; each defaults to defaultPkgChannel:
-  homeManagerChannel = "stable";
-  nixvimChannel = "unstable";
-  # Optional; selects the zicochaos/omarchy-nix input, defaults to "stable":
-  omarchyChannel = "stable";
-  # Optional; defaults to "release" for stable nixpkgs, "edge" for unstable:
-  nixarchyChannel = "release"; # or "edge"
 }
 ```
 
-`defaultPkgChannel` chooses the host's main nixpkgs set, the matching NixOS library, and the kernel policy (unstable hosts use `linuxPackages_latest`). Home Manager and Nixvim can override their channels independently.
+`defaultPkgChannel` chooses the host's main nixpkgs set, the matching NixOS library, Home Manager, Nixvim, and the kernel policy (unstable hosts use `linuxPackages_latest`).
 
 The flake also passes both `pkgs-stable` and `pkgs-unstable` to NixOS modules. Modules that expose a `packageChannel` option can select which set to use for the packages they explicitly take from their local `packageSet`:
 
@@ -74,9 +65,11 @@ The flake also passes both `pkgs-stable` and `pkgs-unstable` to NixOS modules. M
 
 These module options default to `"default"`. For example, on a host with `defaultPkgChannel = "unstable"`, `xfce.packageChannel = "default"` uses unstable XFCE-related packages, while `xfce.packageChannel = "stable"` pins that module's selected packages to stable. This override only affects packages that the module obtains through its `packageSet`; it does not change other modules' channel choices. The host setting is named `defaultPkgChannel` in `hostSettings.nix` (there is no `hostSettings.packageChannel` setting).
 
-`omarchyChannel` selects the `zicochaos/omarchy-nix` input and defaults to `stable`, independently of `defaultPkgChannel`. `nixarchyChannel` selects the `release` or `edge` input for `olafkfreund/nixarchy`, defaulting to `release` with stable nixpkgs and `edge` with unstable nixpkgs. To enable Nixarchy, set `programs.nixarchy.enable = true;` in that host's `configuration.nix`. Its release channel follows stable Home Manager and its edge channel follows unstable Home Manager, so keep `homeManagerChannel` aligned. A host should enable only one (`omarchy.enable` or `programs.nixarchy.enable`).
+This flake offers two separate NixOS integrations for the Omarchy desktop: `omarchy-nix` from `zicochaos/omarchy-nix`, configured through `omarchy.enable`, and Nixarchy from `olafkfreund/nixarchy`, configured through `programs.nixarchy.enable`. They are different projects with different module APIs; enable only one on a host.
 
-Omarchy's update and package-management commands use `omarchy.nixFlakePath` to find this consumer flake. It defaults to the first configured non-root user's `$HOME/git/nixos-flake`; override it in the host configuration if the checkout is elsewhere. The value may be the flake directory or the path to its `flake.nix` file.
+Both integrations follow the host's nixpkgs channel. `omarchy-nix` selects its stable or unstable input accordingly. Nixarchy selects `release` for stable nixpkgs (and stable Home Manager) or `edge` for unstable nixpkgs (and unstable Home Manager). Home Manager and Nixvim also follow `defaultPkgChannel`, keeping the NixOS, Home Manager, Nixvim, Omarchy, and Nixarchy channels aligned.
+
+The `omarchy-nix` module's update and package-management commands use `omarchy.nixFlakePath` to find this consumer flake. It defaults to the first configured non-root user's `$HOME/git/nixos-flake`; override it in the host configuration if the checkout is elsewhere. The value may be the flake directory or the path to its `flake.nix` file.
 
 The PXE module builds a separate minimal netboot NixOS configuration. Its `system.stateVersion` is set to `26.05` in `modules/pxe/default.nix`; this belongs to that nested PXE system and is independent of each host's `stateVersion`.
 

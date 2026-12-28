@@ -1,23 +1,12 @@
 {
-  #  inputs,
   config,
   lib,
-  pkgs-stable,
-  pkgs-unstable,
-  hostSettings,
+  pkgs,
   ...
 }:
 let
   cfg = config.technitium;
   serviceCfg = config.services.technitium-dns-server;
-  packageChannel = import ../../lib/packageChannel.nix {
-    inherit
-      lib
-      pkgs-stable
-      pkgs-unstable
-      hostSettings
-      ;
-  };
 in
 {
 
@@ -31,13 +20,6 @@ in
       type = lib.types.str;
       default = "/";
       description = "Context path for nginx";
-    };
-    # This defaults to unstable to preserve the module's previous package pin.
-    packageChannel = lib.mkOption {
-      type = packageChannel.type;
-      # Preserve the module's previous behavior, which pinned this package to unstable.
-      default = "unstable";
-      description = "Nixpkgs channel to use for the Technitium DNS server package.";
     };
   };
 
@@ -88,7 +70,7 @@ in
       technitium-dns-server = {
         openFirewall = true;
         firewallTCPPorts = [ 53 5380 ];
-        package = (packageChannel.forChannel cfg.packageChannel).technitium-dns-server;
+        package = pkgs.technitium-dns-server;
       };
       nginx = {
         enable = true;

@@ -19,31 +19,47 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    # Omarchy's Quickshell desktop, Hyprland configuration, and menu for NixOS.
+    # zicochaos/omarchy-nix: one NixOS integration for the Omarchy desktop.
     omarchy-nix-stable = {
       url = "github:zicochaos/omarchy-nix";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+      inputs.hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
+      inputs.hyprland.inputs.nixpkgs.follows = "nixpkgs";
     };
     omarchy-nix-unstable = {
       url = "github:zicochaos/omarchy-nix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.home-manager.follows = "home-manager-unstable";
+      inputs.hermes-agent.inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.hyprland.inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
-    # Upstream Omarchy vendored for NixOS by Nixarchy.
+    # olafkfreund/nixarchy: a separate NixOS integration for Omarchy.
     nixarchy-release = {
       url = "github:olafkfreund/nixarchy/release";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-stable.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
       inputs.home-manager-stable.follows = "home-manager";
       inputs.nix-flatpak.follows = "nix-flatpak";
       inputs.sops-nix.follows = "sops-nix";
+      inputs.hyprland.inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nix-skills.inputs.home-manager.follows = "home-manager";
+      inputs.nixarchy-voice.inputs.home-manager.follows = "home-manager";
+      inputs.zen-browser.inputs.home-manager.follows = "home-manager";
     };
     nixarchy-edge = {
       url = "github:olafkfreund/nixarchy/edge";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.nixpkgs-stable.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager-unstable";
       inputs.home-manager-stable.follows = "home-manager";
       inputs.nix-flatpak.follows = "nix-flatpak";
       inputs.sops-nix.follows = "sops-nix";
+      inputs.hyprland.inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.nix-skills.inputs.home-manager.follows = "home-manager-unstable";
+      inputs.nixarchy-voice.inputs.home-manager.follows = "home-manager-unstable";
+      inputs.zen-browser.inputs.home-manager.follows = "home-manager-unstable";
     };
     #Disk partitioning
     disko = {
@@ -126,23 +142,6 @@
             else
               builtins.throw "hosts/${hostname}/hostSettings.nix ${name} must be \"stable\" or \"unstable\"";
           defaultPkgChannel = resolveChannel "defaultPkgChannel" null true;
-          homeManagerChannel = resolveChannel "homeManagerChannel" defaultPkgChannel false;
-          nixvimChannel = resolveChannel "nixvimChannel" defaultPkgChannel false;
-          omarchyChannel = resolveChannel "omarchyChannel" "stable" false;
-          nixarchyChannel =
-            let
-              defaultNixarchyChannel = if defaultPkgChannel == "stable" then "release" else "edge";
-              channel = hostSettings.nixarchyChannel or defaultNixarchyChannel;
-            in
-            if
-              builtins.elem channel [
-                "release"
-                "edge"
-              ]
-            then
-              channel
-            else
-              builtins.throw "hosts/${hostname}/hostSettings.nix nixarchyChannel must be \"release\" or \"edge\"";
         in
         hostSettings
         // {
@@ -150,10 +149,6 @@
             hostname
             stateVersion
             defaultPkgChannel
-            homeManagerChannel
-            nixvimChannel
-            omarchyChannel
-            nixarchyChannel
             ;
           system = "x86_64-linux";
           nixosModulePath = checkedNixosModulePath;
@@ -188,7 +183,7 @@
           #For choosing the correct input libs based on configuration
           inputLib = if useStable then inputs.nixpkgs.lib else inputs.nixpkgs-unstable.lib;
           homeManagerInput =
-            if hostSettings.homeManagerChannel == "stable" then
+            if useStable then
               inputs.home-manager
             else
               inputs.home-manager-unstable;

@@ -7,7 +7,10 @@
 }:
 let
   nixarchyInput =
-    if hostSettings.nixarchyChannel == "release" then inputs.nixarchy-release else inputs.nixarchy-edge;
+    if hostSettings.defaultPkgChannel == "stable" then
+      inputs.nixarchy-release
+    else
+      inputs.nixarchy-edge;
 in
 {
   # Import upstream unconditionally so its enable option is available to each
