@@ -9,7 +9,7 @@
 let
   cfg = config.omarchy;
   omarchyInput =
-    if hostSettings.omarchyChannel == "stable" then
+    if hostSettings.defaultPkgChannel == "stable" then
       inputs.omarchy-nix-stable
     else
       inputs.omarchy-nix-unstable;

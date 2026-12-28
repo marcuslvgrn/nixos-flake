@@ -16,7 +16,7 @@ in
 {
   imports = [
     (
-      if hostSettings.nixvimChannel == "stable" then
+      if hostSettings.defaultPkgChannel == "stable" then
         inputs.nixvim.homeModules.nixvim
       else
         inputs.nixvim-unstable.homeModules.nixvim
@@ -35,7 +35,10 @@ in
       globals.mapleader = " ";
 
       nixpkgs.source =
-        if hostSettings.nixvimChannel == "stable" then inputs.nixpkgs else inputs.nixpkgs-unstable;
+        if hostSettings.defaultPkgChannel == "stable" then
+          inputs.nixpkgs
+        else
+          inputs.nixpkgs-unstable;
 
       opts.termguicolors = true;
       colorschemes.catppuccin.enable = lib.mkDefault true;
