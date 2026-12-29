@@ -9,6 +9,8 @@
   ];
 
   services.desktopManager.gnome.enable = true;
+  services.tailscale.enable = true;
+  services.printing.enable = true;
   ai-tools.gui.enable = true;
   nextcloud-client.enable = true;
   home-manager.users.lovgren.dconf.settings = {
