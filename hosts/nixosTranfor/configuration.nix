@@ -33,71 +33,76 @@
       #  recommendedProxySettings = false;
       #  recommendedTlsSettings = true;
       #};
-      "modem.local" = {
-        target = "http://192.168.0.1";
-        recommendedProxySettings = false;
-        enableACME = false;
-        forceSSL = false;
-        updateDdclient = false;
-        # allow only from LAN or from tailscale
-        extraConfig = ''
-          allow 192.168.0.0/24;
-          allow 100.64.0.0/10;
-          allow fd7a:115c:a1e0::/48;
-          deny all;
-        '';
-      };
-      # The ASUS router refuses to connect over HTTP. Instead access over https://router.local:8443 with tailscale
-      # technitium needs to resolve to 192.169.0.2
-      #"mlrouter.dynv6.net" = {
-      #  target = "http://192.168.0.2:80";
-      #  recommendedProxySettings = true;
-      #  recommendedTlsSettings = false;
-      #};
-      #"router.local" = {
-      #  target = "https://192.168.0.2:8443";
+      #"modem.local" = {
+      #  target = "http://192.168.0.1";
       #  recommendedProxySettings = false;
       #  enableACME = false;
       #  forceSSL = false;
       #  updateDdclient = false;
       #  # allow only from LAN or from tailscale
       #  extraConfig = ''
-      #    proxy_set_header X-Forwarded-Proto https;
-      #    proxy_set_header X-Forwarded-Host 192.168.0.2:8443;
-      #    proxy_set_header Origin https://192.168.0.2:8443;
-      #    proxy_set_header Referer https://192.168.0.2:8443$request_uri;
       #    allow 192.168.0.0/24;
       #    allow 100.64.0.0/10;
       #    allow fd7a:115c:a1e0::/48;
       #    deny all;
       #  '';
       #};
-      # access over http://linksysrouter.local with tailscale
-      #"mllinksys.dynv6.net" = {
-      #  target = "http://192.168.0.3:80";
-      #  recommendedProxySettings = true;
-      #  recommendedTlsSettings = true;
-      #};
-      #"linksys.local" = {
-      #   target = "http://192.168.0.3:80";
-      #   recommendedProxySettings = false;
-      #   enableACME = false;
-      #   forceSSL = false;
-      #   updateDdclient = false;
-      #   # allow only from LAN or from tailscale
-      #   extraConfig = ''
-      #     allow 192.168.0.0/24;
-      #     allow 100.64.0.0/10;
-      #     allow fd7a:115c:a1e0::/48;
-      #     deny all;
-      #   '';
-      # };
+      "mlrouter.dynv6.net" = {
+        target = "https://192.168.0.2:8443";
+
+        enableACME = true;
+        forceSSL = true;
+
+        allowedIPs = [
+          "100.64.0.0/10"
+        ];
+
+        recommendedProxySettings = false;
+        proxyWebsockets = true;
+
+        extraConfig = ''
+          proxy_ssl_verify off;
+          proxy_set_header Host asusrouter.com;
+
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+        '';
+      };
+      "mllinksys.dynv6.net" = {
+        target = "http://192.168.0.3:80";
+
+        enableACME = true;
+        forceSSL = true;
+
+        allowedIPs = [
+          "100.64.0.0/10"
+        ];
+
+        recommendedProxySettings = true;
+        proxyWebsockets = true;
+
+        extraConfig = ''
+          proxy_ssl_verify off;
+
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+        '';
+      };
       "mlproxmox.dynv6.net" = {
         target = "https://192.168.0.10:8006";
+
+        enableACME = true;
+        forceSSL = true;
+
+        allowedIPs = [
+          "100.64.0.0/10"
+        ];
+
         recommendedProxySettings = true;
-        recommendedTlsSettings = true;
         proxyWebsockets = true;
+
         extraConfig = ''
+          proxy_ssl_verify off;
           proxy_buffering off;
           client_max_body_size 0;
           proxy_connect_timeout 3600s;
@@ -106,11 +111,6 @@
           send_timeout 3600s;
         '';
       };
-      #"mlpassbolt.dynv6.net" = {
-      #  target = "https://192.168.0.7:444";
-      #  recommendedProxySettings = true;
-      #  recommendedTlsSettings = true;
-      #};
     };
     # Additional domains to keep updated in ddclient but not proxied here
     # (they are handled by their own services on this host).
@@ -122,6 +122,9 @@
       "mlrustdesk.dynv6.net"
       "mlsynology.dynv6.net"
       "mlwebmin.dynv6.net"
+      "mlrouter.dynv6.net"
+      "mllinksys.dynv6.net"
+      "mlproxmox.dynv6.net"
     ];
   };
   passbolt = {
@@ -145,9 +148,9 @@
     navidrome.enable = true;
     cron = {
       enable = true;
-      systemCronJobs = [
-        "0 1 * * *   root      /run/current-system/sw/bin/rtcwake -m off -s 21600 >> /root/cron.log 2>&1"
-      ];
+      #systemCronJobs = [
+      #  "0 1 * * *   root      /run/current-system/sw/bin/rtcwake -m off -s 21600 >> /root/cron.log 2>&1"
+      #];
     };
     ddclient.enable = true;
     iperf3.enable = true;

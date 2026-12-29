@@ -23,13 +23,14 @@ in
           server_url = "https://${domain}";
           #noise.private_key_path = "/var/lib/headscale/noise_private.key";
           dns = {
+            magic_dns = true;
+            base_domain = "tailnet";
             override_local_dns = true;
-            nameservers.global = [ "192.168.0.6" ];
-            search_domains = [ "local" ];
+            nameservers.global = [ "100.64.0.7" ];
+            search_domains = [ "home" ];
             #nameservers.split = {
-            #  "foo.bar.com" = [ "1.1.1.1" ];
+            #  "home" = [ "192.168.0.6" ];
             #};
-            base_domain = "local";
           };
           logtail.enabled = false;
         };

@@ -47,7 +47,9 @@
         }
       ];
     };
-    nameservers = [ "9.9.9.9" ];
+    # in case tailscale is down, use local dns and search
+    nameservers = [ "192.168.0.6" ];
+    search = [ "home" ];
   };
   # Because a printed warning about this
   systemd.services.tailscale-udp-gro = {

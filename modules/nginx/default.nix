@@ -29,25 +29,27 @@ let
         "${loc}" = {
           proxyPass = proxyCfg.target;
           extraConfig = ''
-             ${
-               if (proxyCfg.recommendedProxySettings or false) then
-                 ''
-                   # Recommended proxy settings
-                   proxy_redirect          off;
-                   proxy_set_header        Host $host;
-                   proxy_set_header        X-Real-IP $remote_addr;
-                   proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                   proxy_set_header        X-Forwarded-Proto $scheme;
-                   proxy_set_header        X-Forwarded-Host $host;
-                   proxy_set_header        X-Forwarded-Port $server_port;
-                 ''
-               else
-                 ''
-                   # Override globally inherited proxy headers and preserve the upstream host.
-                   proxy_set_header        Host $proxy_host;
-                 ''
-             }
-            ${proxyCfg.extraConfig or ""}
+            ${lib.concatMapStringsSep "\n" (ip: "allow ${ip};") proxyCfg.allowedIPs}
+            ${lib.optionalString (proxyCfg.allowedIPs != [ ]) "deny all;"}
+            ${
+              if (proxyCfg.recommendedProxySettings or false) then
+                ''
+                  # Recommended proxy settings
+                  proxy_redirect          off;
+                  proxy_set_header        Host $host;
+                  proxy_set_header        X-Real-IP $remote_addr;
+                  proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header        X-Forwarded-Proto $scheme;
+                  proxy_set_header        X-Forwarded-Host $host;
+                  proxy_set_header        X-Forwarded-Port $server_port;
+                ''
+              else
+                ''
+                  # Override globally inherited proxy headers and preserve the upstream host.
+                  proxy_set_header        Host $proxy_host;
+                ''
+            }
+                        ${proxyCfg.extraConfig or ""}
           '';
           # Prevent NixOS's global recommendedProxySettings from overriding
           # this host's setting; this module adds those headers conditionally above.
@@ -63,6 +65,11 @@ let
       target = lib.mkOption {
         type = lib.types.str;
         description = "Backend URL to proxy to, e.g. http://192.168.0.1";
+      };
+      allowedIPs = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Allowed client IP addresses or CIDR ranges.";
       };
       recommendedProxySettings = lib.mkOption {
         type = lib.types.bool;
