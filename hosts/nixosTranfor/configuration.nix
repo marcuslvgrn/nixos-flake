@@ -78,6 +78,7 @@
         ];
 
         recommendedProxySettings = true;
+        recommendedTlsSettings = true;
         proxyWebsockets = true;
 
         extraConfig = ''
@@ -98,6 +99,7 @@
         ];
 
         recommendedProxySettings = true;
+        recommendedTlsSettings = true;
         proxyWebsockets = true;
 
         extraConfig = ''

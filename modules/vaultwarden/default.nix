@@ -1,6 +1,6 @@
 {
   config,
-#  pkgs,
+  #  pkgs,
   lib,
   ...
 }:
@@ -75,6 +75,11 @@ with lib;
         virtualHosts.${cfg.hostName} = {
           forceSSL = true;
           enableACME = true;
+          extraConfig = ''
+            allow 100.64.0.0/10;
+            allow 127.0.0.1;
+            deny all;
+          '';
           locations = {
             "${cfg.contextPath}" = {
               proxyPass = "http://127.0.0.1:${toString serviceCfg.config.ROCKET_PORT}";

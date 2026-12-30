@@ -1,7 +1,8 @@
 { lib, config, ... }:
 
 let
-  domain = "mlheadscale.dynv6.net";
+  headplane-domain = "mlheadplane.dynv6.net";
+  headscale-domain = "mlheadscale.dynv6.net";
   UI-managed = config.services.headscale.UI-managed;
 in
 {
@@ -9,9 +10,11 @@ in
     services.headscale.UI-managed = lib.mkEnableOption "Enables UI managed settings";
   };
   config = lib.mkIf config.services.headscale.enable {
+    environment.etc."headscale/acl.hujson".source = ./acl.hujson;
     services = {
       ddclient.domains = [
-        "${domain}"
+        "${headplane-domain}"
+        "${headscale-domain}"
       ];
       headscale = {
         settings = {
@@ -19,9 +22,12 @@ in
           headscale.config_path = lib.mkIf UI-managed "/var/lib/headscale/headscale.yaml";
           address = "0.0.0.0";
           port = 8080;
-          #server_url = "https://${headscale-domain}";
-          server_url = "https://${domain}";
+          server_url = "https://${headscale-domain}";
           #noise.private_key_path = "/var/lib/headscale/noise_private.key";
+          policy = {
+            mode = "file";
+            path = "/etc/headscale/acl.hujson";
+          };
           dns = {
             magic_dns = true;
             base_domain = "tailnet";
@@ -46,22 +52,29 @@ in
           };
           server = {
             port = 3001;
-            base_url = "https://${domain}"; 
+            base_url = "https://${headplane-domain}";
             cookie_secret_path = config.sops.secrets.headplane-cookie.path;
             cookie_secure = true;
           };
         };
       };
 
-      #nginx.virtualHosts.${headscale-domain} = {
-      nginx.virtualHosts.${domain} = {
+      nginx.virtualHosts.${headscale-domain} = {
         forceSSL = true;
         enableACME = true;
         locations."/" = {
           proxyPass = "http://localhost:${toString config.services.headscale.port}";
           proxyWebsockets = true;
         };
-        locations."/admin" = {
+      };
+      nginx.virtualHosts.${headplane-domain} = {
+        forceSSL = true;
+        enableACME = true;
+        locations."/" = {
+          extraConfig = ''
+            allow 100.64.0.0/10;
+            deny all;
+          '';
           proxyPass = "http://localhost:${toString config.services.headplane.settings.server.port}";
           proxyWebsockets = true;
           recommendedProxySettings = true;

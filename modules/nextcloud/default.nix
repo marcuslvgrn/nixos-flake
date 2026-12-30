@@ -242,6 +242,13 @@ with lib;
       nginx.virtualHosts.${config.services.nextcloud.hostName} = {
         forceSSL = true;
         enableACME = true;
+
+        extraConfig = ''
+          allow 100.64.0.0/10;
+          allow 127.0.0.1;
+          deny all;
+        '';
+
         #proxy whiteboard subdir to whiteboard server on port 3002
         locations = {
           # Keep Nginx's generated PHP regex locations from intercepting this proxy path.
@@ -341,6 +348,12 @@ with lib;
       nginx.virtualHosts."${cfg.collaboraHostName}" = {
         enableACME = true;
         forceSSL = true;
+
+        extraConfig = ''
+          allow 100.64.0.0/10;
+          deny all;
+        '';
+
         locations."/" = {
           proxyPass = "http://127.0.0.1:${toString config.services.collabora-online.port}";
           proxyWebsockets = true; # collabora uses websockets

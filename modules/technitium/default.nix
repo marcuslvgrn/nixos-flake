@@ -69,7 +69,10 @@ in
 
       technitium-dns-server = {
         openFirewall = true;
-        firewallTCPPorts = [ 53 5380 ];
+        firewallTCPPorts = [
+          53
+          5380
+        ];
         package = pkgs.technitium-dns-server;
       };
       nginx = {
@@ -77,6 +80,11 @@ in
         virtualHosts.${cfg.hostName} = {
           forceSSL = true;
           enableACME = true;
+          extraConfig = ''
+            allow 100.64.0.0/10;
+            allow 127.0.0.1;
+            deny all;
+          '';
           locations."${cfg.contextPath}" = {
             proxyPass = "http://127.0.0.1:5380";
           };
