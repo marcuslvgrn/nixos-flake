@@ -57,12 +57,11 @@
           "100.64.0.0/10"
         ];
 
-        recommendedProxySettings = false;
-        proxyWebsockets = true;
+        recommendedProxySettings = true;
+        recommendedTlsSettings = false;
 
         extraConfig = ''
           proxy_ssl_verify off;
-          proxy_set_header Host asusrouter.com;
 
           proxy_set_header Upgrade $http_upgrade;
           proxy_set_header Connection "upgrade";
