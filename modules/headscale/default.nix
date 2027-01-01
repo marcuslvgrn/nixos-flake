@@ -56,6 +56,15 @@ in
             cookie_secret_path = config.sops.secrets.headplane-cookie.path;
             cookie_secure = true;
           };
+          oidc = {
+            enabled = true;
+            issuer = "https://mlauthentik.dynv6.net/application/o/headplane";
+            client_id = "MTbXLJQSMtVlNJkRlE97AvqJTVfbOY4qLCYe9Ub5";
+            client_secret_path = config.sops.secrets.headplane-oidc.path;
+
+            # Keep API-key login available as a fallback.
+            disable_api_key_login = false;
+          };
         };
       };
 
@@ -72,6 +81,7 @@ in
         enableACME = true;
         locations."/" = {
           extraConfig = ''
+            allow 192.168.0.0/24;
             allow 100.64.0.0/10;
             deny all;
           '';
@@ -89,6 +99,11 @@ in
         mode = "0440";
       };
       "headplane-cookie" = {
+        owner = config.services.headscale.user;
+        group = config.services.headscale.group;
+        mode = "0440";
+      };
+      "headplane-oidc" = {
         owner = config.services.headscale.user;
         group = config.services.headscale.group;
         mode = "0440";

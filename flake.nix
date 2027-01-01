@@ -88,6 +88,9 @@
       url = "github:nix-community/nixos-anywhere";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    authentik-nix = {
+      url = "github:nix-community/authentik-nix";
+    };
   };
 
   outputs =
@@ -182,11 +185,7 @@
           useStable = hostSettings.defaultPkgChannel == "stable";
           #For choosing the correct input libs based on configuration
           inputLib = if useStable then inputs.nixpkgs.lib else inputs.nixpkgs-unstable.lib;
-          homeManagerInput =
-            if useStable then
-              inputs.home-manager
-            else
-              inputs.home-manager-unstable;
+          homeManagerInput = if useStable then inputs.home-manager else inputs.home-manager-unstable;
           homeManagerModule = homeManagerInput.nixosModules.home-manager;
         in
         {

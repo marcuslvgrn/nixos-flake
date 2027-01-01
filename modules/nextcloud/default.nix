@@ -215,11 +215,18 @@ with lib;
       ffmpeg
       nodejs
       util-linux
+      vips
+      procps
+      which
+      exiftool
+      perl
     ];
 
     #Setup services
     services = {
-
+      mysql.settings.mysqld = {
+        innodb_buffer_pool_size = "2G";
+      };
       ddclient.domains = [
         "${cfg.nextcloudHostName}"
         "${cfg.collaboraHostName}"
@@ -244,6 +251,7 @@ with lib;
         enableACME = true;
 
         extraConfig = ''
+          allow 192.168.0.0/24;
           allow 100.64.0.0/10;
           allow 127.0.0.1;
           deny all;
@@ -350,6 +358,7 @@ with lib;
         forceSSL = true;
 
         extraConfig = ''
+          allow 192.168.0.0/24;
           allow 100.64.0.0/10;
           deny all;
         '';
@@ -408,6 +417,15 @@ with lib;
         "${cfg.collaboraHostName}"
       ];
     };
+    systemd.services.nextcloud-cron.path = [
+      pkgs.perl
+    ];
+    services.phpfpm.pools.nextcloud.phpEnv.PATH =
+      lib.mkForce "${pkgs.perl}/bin:/run/wrappers/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/bin:/bin";
+    systemd.settings.Manager.DefaultEnvironment = "PATH=${config.systemd.managerEnvironment.PATH}:/run/current-system/sw/bin";
+    systemd.services.phpfpm-nextcloud.path = [
+      pkgs.perl
+    ];
     #setup whiteboard correctly in nextcloud
     systemd.services.nextcloud-config-collabora =
       let

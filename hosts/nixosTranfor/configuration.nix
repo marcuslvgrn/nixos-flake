@@ -9,6 +9,9 @@
     ./hw.nix
   ];
 
+  home-manager.users.lovgren.home.shellAliases = {
+    tailscale-up = "tailscale up --accept-routes --advertise-exit-node --advertise-routes=192.168.0.0/24 --login-server=https://mlheadscale.dynv6.net --operator=lovgren --ssh";
+  };
   services.printing.enable = true;
 
   ai-tools.cli.enable = true;
@@ -55,6 +58,7 @@
 
         allowedIPs = [
           "100.64.0.0/10"
+          "192.168.0.0/24"
         ];
 
         recommendedProxySettings = true;
@@ -75,6 +79,7 @@
 
         allowedIPs = [
           "100.64.0.0/10"
+          "192.168.0.0/24"
         ];
 
         recommendedProxySettings = true;
@@ -96,6 +101,7 @@
 
         allowedIPs = [
           "100.64.0.0/10"
+          "192.168.0.0/24"
         ];
 
         recommendedProxySettings = true;
@@ -170,6 +176,7 @@
       UI-managed = false;
     };
     harmonia.cache.enable = true;
+    authentik.enable = true;
   };
 
   virtualisation.docker = {

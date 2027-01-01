@@ -40,6 +40,7 @@
         rebuild-boot = lib.mkDefault "nixos-rebuild boot --flake ~/git/nixos-flake --log-format bar-with-logs";
         rebuild-build = lib.mkDefault "nixos-rebuild build --flake ~/git/nixos-flake --log-format bar-with-logs";
         rebuild-switch-no-hook = lib.mkDefault "nixos-rebuild build --flake ~/git/nixos-flake --log-format bar-with-logs --option post-build-hook \"\"";
+        show-post-build-hook = "nix show-config | grep '^post-build-hook'";
         sudo = "sudo ";
       };
       stateVersion = hostSettings.stateVersion;
